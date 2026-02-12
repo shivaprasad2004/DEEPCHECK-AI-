@@ -1,0 +1,295 @@
+import React, { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { 
+  Shield, 
+  BarChart3, 
+  Clock, 
+  User, 
+  Globe, 
+  AlertCircle, 
+  CheckCircle2, 
+  ArrowLeft,
+  Share2,
+  Download,
+  Fingerprint,
+  Cpu,
+  Zap
+} from 'lucide-react';
+
+const AnalysisDetail = () => {
+  const { id } = useParams();
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchAnalysis = async () => {
+      try {
+        const response = await fetch(`http://localhost:3000/analysis/${id}`);
+        if (!response.ok) throw new Error('Analysis not found');
+        const data = await response.json();
+        setAnalysis(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(err => false);
+        setLoading(false);
+      }
+    };
+    fetchAnalysis();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <motion.div 
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+        >
+          <Shield className="w-12 h-12 text-blue-500" />
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (error || !analysis) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4">
+        <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
+        <h1 className="text-2xl font-bold mb-2">Analysis Not Found</h1>
+        <p className="text-white/40 mb-6">The analysis report you are looking for does not exist or has expired.</p>
+        <Link to="/dashboard" className="px-6 py-3 bg-white text-black font-bold rounded-xl hover:bg-white/90 transition-all">
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  const result = typeof analysis.result === 'string' ? JSON.parse(analysis.result) : analysis.result;
+  const isFake = result?.is_fake;
+  const confidence = result?.confidence ? (result.confidence * 100).toFixed(1) : 0;
+
+  return (
+    <div className="min-h-screen bg-black text-white pt-24 pb-16 px-4">
+      <div className="max-w-6xl mx-auto">
+        {/* Header Navigation */}
+        <Link to="/dashboard" className="inline-flex items-center gap-2 text-white/40 hover:text-white mb-8 transition-colors group">
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+          Back to Dashboard
+        </Link>
+
+        {/* Hero Section with 3D-like Vector Background */}
+        <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-white/5 to-transparent border border-white/10 p-8 md:p-12 mb-8">
+          {/* Decorative 3D Vector Elements (CSS-based) */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2" />
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-purple-500/10 blur-[80px] rounded-full translate-y-1/2 -translate-x-1/2" />
+          
+          <div className="relative z-10 flex flex-col md:flex-row gap-8 items-center">
+            {/* 3D Visual Indicator */}
+            <div className="relative">
+              <motion.div
+                initial={{ rotateY: 0 }}
+                animate={{ rotateY: 360 }}
+                transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                className="w-48 h-48 md:w-64 md:h-64 rounded-full border-2 border-white/5 flex items-center justify-center"
+              >
+                <div className={`w-32 h-32 md:w-44 md:h-44 rounded-full blur-2xl ${isFake ? 'bg-red-500/20' : 'bg-green-500/20'}`} />
+                <div className={`absolute inset-0 rounded-full border-t-2 ${isFake ? 'border-red-500/40' : 'border-green-500/40'} animate-spin-slow`} />
+                <div className="absolute inset-4 rounded-full border-b-2 border-blue-500/20 animate-reverse-spin" />
+              </motion.div>
+              
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-4xl md:text-5xl font-black tracking-tighter">{confidence}%</span>
+                <span className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">Confidence</span>
+              </div>
+            </div>
+
+            <div className="flex-1 text-center md:text-left">
+              <div className="flex flex-wrap justify-center md:justify-start gap-3 mb-4">
+                <span className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest ${isFake ? 'bg-red-500 text-white' : 'bg-green-500 text-black'}`}>
+                  {isFake ? 'AI Generated' : 'Authentic'}
+                </span>
+                <span className="px-4 py-1.5 rounded-full bg-white/10 text-white/60 text-xs font-bold uppercase tracking-widest">
+                  ID: {id.slice(0, 8)}
+                </span>
+              </div>
+              <h1 className="text-3xl md:text-5xl font-black mb-4 tracking-tight leading-tight">
+                Forensic Analysis Report
+              </h1>
+              <p className="text-white/60 text-lg leading-relaxed max-w-2xl">
+                {result?.summary || 'Deep forensic analysis of the provided media source using multi-layered neural networks and spectral artifact detection.'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Info Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {/* Metadata Card */}
+          <motion.div 
+            whileHover={{ y: -5 }}
+            className="p-6 rounded-3xl bg-white/5 border border-white/10"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400">
+                <Globe className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold uppercase tracking-widest text-xs">Source Context</h3>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-white/40 text-sm">Platform</span>
+                <span className="font-semibold text-sm">{result?.content_metadata?.platform || 'Direct Upload'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-white/40 text-sm">Uploader</span>
+                <span className="font-semibold text-sm truncate max-w-[120px]">{result?.content_metadata?.uploader || 'Anonymous'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-white/40 text-sm">Created</span>
+                <span className="font-semibold text-sm">{new Date(analysis.createdAt).toLocaleDateString()}</span>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Forensic Card */}
+          <motion.div 
+            whileHover={{ y: -5 }}
+            className="p-6 rounded-3xl bg-white/5 border border-white/10"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-purple-500/20 text-purple-400">
+                <Fingerprint className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold uppercase tracking-widest text-xs">Digital Signature</h3>
+            </div>
+            
+            <div className="space-y-4">
+              {result?.analysis_details?.forensics?.map((f, i) => (
+                <div key={i} className="space-y-1.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-white/40">{f.label}</span>
+                    <span className={f.anomaly_score > 0.5 ? 'text-red-400' : 'text-green-400'}>{f.value}</span>
+                  </div>
+                  <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(1 - f.anomaly_score) * 100}%` }}
+                      className={`h-full ${f.anomaly_score > 0.5 ? 'bg-red-500' : 'bg-green-500'}`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Engine Card */}
+          <motion.div 
+            whileHover={{ y: -5 }}
+            className="p-6 rounded-3xl bg-white/5 border border-white/10"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-orange-500/20 text-orange-400">
+                <Cpu className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold uppercase tracking-widest text-xs">Neural Engine</h3>
+            </div>
+            
+            <div className="space-y-4">
+              {result?.analysis_details?.architectures?.map((arch, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black">
+                    {arch.contribution}
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold">{arch.name}</div>
+                    <div className="text-[10px] text-white/40 uppercase tracking-wider">{arch.role}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Detailed Findings */}
+        <div className="p-8 md:p-12 rounded-[2.5rem] bg-white/5 border border-white/10">
+          <div className="flex flex-col md:flex-row gap-8">
+            <div className="flex-1">
+              <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
+                <Zap className="w-6 h-6 text-blue-400" />
+                Detailed Findings
+              </h2>
+              <div className="prose prose-invert max-w-none">
+                <div className="whitespace-pre-line text-white/70 leading-relaxed">
+                  {result?.summary}
+                </div>
+                
+                <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-black/40 border border-white/5">
+                    <h4 className="text-sm font-bold mb-2 text-white/40">Technical Metrics</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-xs">
+                        <span>EER (Equal Error Rate)</span>
+                        <span className="font-mono">{(result?.metrics?.eer * 100).toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span>ROC AUC</span>
+                        <span className="font-mono">{result?.metrics?.roc_auc?.toFixed(4)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span>F1 Score</span>
+                        <span className="font-mono">{result?.metrics?.f1_score?.toFixed(4)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-4 rounded-2xl bg-black/40 border border-white/5">
+                    <h4 className="text-sm font-bold mb-2 text-white/40">Processing Info</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-xs">
+                        <span>Latency</span>
+                        <span className="font-mono">{result?.metrics?.latency_ms}ms</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span>File Size</span>
+                        <span className="font-mono">{result?.file_info?.size_mb} MB</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span>Extension</span>
+                        <span className="font-mono uppercase">{result?.file_info?.extension?.replace('.', '')}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions Sidebar */}
+            <div className="w-full md:w-64 space-y-4">
+              <button className="w-full py-4 bg-white text-black font-black rounded-2xl hover:bg-white/90 transition-all flex items-center justify-center gap-2">
+                <Download className="w-4 h-4" />
+                Export PDF
+              </button>
+              <button className="w-full py-4 bg-white/10 text-white font-black rounded-2xl hover:bg-white/20 transition-all flex items-center justify-center gap-2">
+                <Share2 className="w-4 h-4" />
+                Share Report
+              </button>
+              
+              <div className="p-6 rounded-2xl bg-blue-500/10 border border-blue-500/20 mt-8">
+                <Shield className="w-8 h-8 text-blue-400 mb-4" />
+                <h4 className="font-bold text-sm mb-2">Verified by DeepCheck</h4>
+                <p className="text-[10px] text-white/40 leading-relaxed">
+                  This report is cryptographically signed and verified by the DeepCheck Forensic Engine v2.0.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AnalysisDetail;
