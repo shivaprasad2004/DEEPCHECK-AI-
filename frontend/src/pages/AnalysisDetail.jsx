@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import { 
   Shield, 
   BarChart3, 
@@ -14,7 +16,11 @@ import {
   Download,
   Fingerprint,
   Cpu,
-  Zap
+  Zap,
+  MessageSquare,
+  ListChecks,
+  FileText,
+  Loader2
 } from 'lucide-react';
 
 const AnalysisDetail = () => {
@@ -22,6 +28,92 @@ const AnalysisDetail = () => {
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const reportRef = useRef(null);
+
+  const handleExportPDF = async () => {
+    if (!reportRef.current) {
+      console.error('Report reference not found');
+      return;
+    }
+    setIsExporting(true);
+    try {
+      // Temporarily hide elements that shouldn't be in the PDF
+      const actionsSidebar = reportRef.current.querySelector('.actions-sidebar');
+      const backButton = reportRef.current.querySelector('.back-button');
+      if (actionsSidebar) actionsSidebar.style.display = 'none';
+      if (backButton) backButton.style.display = 'none';
+
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 1.5,
+        useCORS: true,
+        backgroundColor: '#000000',
+        logging: true,
+        windowWidth: 1200,
+        onclone: (clonedDoc) => {
+          // Fix for "oklch" color error in html2canvas
+          // Replace unsupported oklch colors with fallback colors
+          const elements = clonedDoc.getElementsByTagName('*');
+          for (let i = 0; i < elements.length; i++) {
+            const style = window.getComputedStyle(elements[i]);
+            if (style.color && style.color.includes('oklch')) {
+              elements[i].style.color = '#ffffff';
+            }
+            if (style.backgroundColor && style.backgroundColor.includes('oklch')) {
+              elements[i].style.backgroundColor = 'transparent';
+            }
+            if (style.borderColor && style.borderColor.includes('oklch')) {
+              elements[i].style.borderColor = 'rgba(255,255,255,0.1)';
+            }
+          }
+        }
+      });
+
+      // Restore elements
+      if (actionsSidebar) actionsSidebar.style.display = 'block';
+      if (backButton) backButton.style.display = 'inline-flex';
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG for smaller size
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'px',
+        format: 'a4'
+      });
+      
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+      const ratio = Math.min(pageWidth / imgWidth, pageHeight / imgHeight);
+      
+      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth * ratio, imgHeight * ratio);
+      pdf.save(`DeepCheck-Analysis-${id.slice(0, 8)}.pdf`);
+    } catch (err) {
+      console.error('PDF Export failed:', err);
+      alert(`PDF Export failed: ${err.message}`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: 'DeepCheck Forensic Report',
+      text: `Check out this forensic analysis report from DeepCheck AI: ${result?.is_fake ? 'AI Generated' : 'Authentic Media'}`,
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        alert('Report link copied to clipboard!');
+      }
+    } catch (err) {
+      console.error('Sharing failed:', err);
+    }
+  };
 
   useEffect(() => {
     const fetchAnalysis = async () => {
@@ -71,10 +163,10 @@ const AnalysisDetail = () => {
   const confidence = result?.confidence ? (result.confidence * 100).toFixed(1) : 0;
 
   return (
-    <div className="min-h-screen bg-black text-white pt-24 pb-16 px-4">
+    <div className="min-h-screen bg-black text-white pt-24 pb-16 px-4" ref={reportRef}>
       <div className="max-w-6xl mx-auto">
         {/* Header Navigation */}
-        <Link to="/dashboard" className="inline-flex items-center gap-2 text-white/40 hover:text-white mb-8 transition-colors group">
+        <Link to="/dashboard" className="back-button inline-flex items-center gap-2 text-white/40 hover:text-white mb-8 transition-colors group">
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           Back to Dashboard
         </Link>
@@ -213,6 +305,46 @@ const AnalysisDetail = () => {
           </motion.div>
         </div>
 
+        {/* Intelligence Report (Whisper & LLM) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          {/* Transcription Card */}
+          <div className="p-8 rounded-[2.5rem] bg-white/5 border border-white/10 flex flex-col">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-green-500/20 text-green-400">
+                <MessageSquare className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold uppercase tracking-widest text-xs">Speech-to-Text (Whisper)</h3>
+            </div>
+            <div className="flex-1 overflow-y-auto max-h-64 pr-4 custom-scrollbar">
+              <p className="text-white/70 leading-relaxed italic text-sm">
+                "{result?.transcript || 'No transcription available for this media.'}"
+              </p>
+            </div>
+          </div>
+
+          {/* Takeaways Card */}
+          <div className="p-8 rounded-[2.5rem] bg-white/5 border border-white/10">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-yellow-500/20 text-yellow-400">
+                <ListChecks className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold uppercase tracking-widest text-xs">Key Takeaways (LLM)</h3>
+            </div>
+            <div className="space-y-4">
+              {result?.takeaways?.map((takeaway, i) => (
+                <div key={i} className="flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/5">
+                  <div className="w-6 h-6 rounded-full bg-blue-500/20 flex items-center justify-center text-[10px] font-bold text-blue-400 shrink-0">
+                    {i + 1}
+                  </div>
+                  <p className="text-sm text-white/80 leading-snug">{takeaway}</p>
+                </div>
+              )) || (
+                <p className="text-white/40 text-sm italic">No automated takeaways available.</p>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Detailed Findings */}
         <div className="p-8 md:p-12 rounded-[2.5rem] bg-white/5 border border-white/10">
           <div className="flex flex-col md:flex-row gap-8">
@@ -267,12 +399,19 @@ const AnalysisDetail = () => {
             </div>
 
             {/* Actions Sidebar */}
-            <div className="w-full md:w-64 space-y-4">
-              <button className="w-full py-4 bg-white text-black font-black rounded-2xl hover:bg-white/90 transition-all flex items-center justify-center gap-2">
-                <Download className="w-4 h-4" />
-                Export PDF
+            <div className="actions-sidebar w-full md:w-64 space-y-4">
+              <button 
+                onClick={handleExportPDF}
+                disabled={isExporting}
+                className="w-full py-4 bg-white text-black font-black rounded-2xl hover:bg-white/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                {isExporting ? 'Exporting...' : 'Export PDF'}
               </button>
-              <button className="w-full py-4 bg-white/10 text-white font-black rounded-2xl hover:bg-white/20 transition-all flex items-center justify-center gap-2">
+              <button 
+                onClick={handleShare}
+                className="w-full py-4 bg-white/10 text-white font-black rounded-2xl hover:bg-white/20 transition-all flex items-center justify-center gap-2"
+              >
                 <Share2 className="w-4 h-4" />
                 Share Report
               </button>

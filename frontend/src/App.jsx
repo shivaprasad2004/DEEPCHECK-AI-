@@ -10,6 +10,9 @@ import Research from './pages/Research';
 import Pricing from './pages/Pricing';
 import Contact from './pages/Contact';
 import Docs from './pages/Docs';
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import AuthSuccess from './pages/AuthSuccess';
 import Introduction from './pages/docs/Introduction';
 import Authentication from './pages/docs/Authentication';
 import RateLimits from './pages/docs/RateLimits';
@@ -41,6 +44,9 @@ function App() {
           <Route path="/docs/endpoints/webhook-verify" element={<WebhookVerify />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/auth-success" element={<AuthSuccess />} />
         </Routes>
       </div>
     </Router>

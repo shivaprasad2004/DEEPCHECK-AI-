@@ -35,10 +35,10 @@ const Navbar = () => {
             </Link>
           ))}
           <Link 
-            to="/dashboard"
+            to="/signup"
             className="bg-white text-black px-6 py-2.5 rounded-full text-sm font-bold hover:bg-white/90 transition-all hover:scale-105 active:scale-95"
           >
-            Launch Console
+            Sign Up
           </Link>
         </div>
 
@@ -69,11 +69,11 @@ const Navbar = () => {
                 </Link>
               ))}
               <Link 
-                to="/dashboard"
+                to="/signup"
                 onClick={() => setIsOpen(false)}
                 className="bg-white text-black w-full py-4 rounded-xl text-center font-bold"
               >
-                Launch Console
+                Sign Up
               </Link>
             </div>
           </motion.div>

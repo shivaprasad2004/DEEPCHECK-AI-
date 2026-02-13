@@ -7,14 +7,14 @@ const Pricing = () => {
   const plans = [
     {
       name: "Starter",
-      price: "$0",
+      price: "₹0",
       desc: "For individuals and researchers",
       icon: <Zap className="w-6 h-6" />,
       features: ["50 analysis / month", "Standard models", "Web dashboard access", "Community support"]
     },
     {
       name: "Pro",
-      price: "$49",
+      price: "₹4,000",
       desc: "For content creators and small teams",
       icon: <Crown className="w-6 h-6" />,
       features: ["Unlimited analysis", "Priority model access", "API access (1,000 req/mo)", "Email support"],

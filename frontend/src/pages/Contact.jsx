@@ -45,8 +45,8 @@ const Contact = () => {
               </div>
               <div>
                 <h4 className="text-xl font-bold mb-2">Visit Us</h4>
-                <p className="text-white/40 mb-4 text-sm">Our research labs are located in San Francisco.</p>
-                <p className="text-lg font-bold">123 Neural Way, San Francisco, CA</p>
+                <p className="text-white/40 mb-4 text-sm">Our research labs are located in Hyderabad.</p>
+                <p className="text-lg font-bold">Venkatapur, Ghatkesar, Medchal–Malkajgiri district, Hyderabad, Telangana, India. 500 088</p>
               </div>
             </div>
           </div>
