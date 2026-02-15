@@ -17,7 +17,7 @@ const DocsLayout = ({ children }) => {
     {
       title: "Endpoints",
       links: [
-        { name: "POST /analyse", path: "/docs/endpoints/analyse" },
+        { name: "POST /analyze", path: "/docs/endpoints/analyze" },
         { name: "GET /analysis/:id", path: "/docs/endpoints/get-analysis" },
         { name: "POST /webhook/verify", path: "/docs/endpoints/webhook-verify" },
       ]

@@ -13,3 +13,8 @@ imageio-ffmpeg
 beautifulsoup4
 openai-whisper
 scipy
+opencv-python
+mtcnn
+tensorflow
+facenet-pytorch
+efficientnet_pytorch

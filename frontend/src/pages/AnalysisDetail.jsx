@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -12,6 +12,7 @@ import {
   AlertCircle, 
   CheckCircle2, 
   ArrowLeft,
+  ArrowRight,
   Share2,
   Download,
   Fingerprint,
@@ -20,11 +21,13 @@ import {
   MessageSquare,
   ListChecks,
   FileText,
-  Loader2
+  Loader2,
+  History,
 } from 'lucide-react';
 
 const AnalysisDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -45,53 +48,106 @@ const AnalysisDetail = () => {
       if (backButton) backButton.style.display = 'none';
 
       const canvas = await html2canvas(reportRef.current, {
-        scale: 1.5,
+        scale: 2,
         useCORS: true,
         backgroundColor: '#000000',
-        logging: true,
+        logging: false,
         windowWidth: 1200,
         onclone: (clonedDoc) => {
-          // Fix for "oklch" color error in html2canvas
-          // Replace unsupported oklch colors with fallback colors
+          const head = clonedDoc.querySelector('head');
+          const styleReset = clonedDoc.createElement('style');
+          styleReset.textContent = `
+            *,
+            *::before,
+            *::after { 
+              color-scheme: light !important;
+            }
+            .bg-gradient-to-t,
+            .bg-gradient-to-tr,
+            .bg-gradient-to-r,
+            .bg-gradient-to-br,
+            .bg-gradient-to-b,
+            .bg-gradient-to-bl,
+            .bg-gradient-to-l,
+            .bg-gradient-to-tl {
+              background-image: none !important;
+            }
+          `;
+          if (head) head.appendChild(styleReset);
+          const styleTags = clonedDoc.querySelectorAll('style');
+          styleTags.forEach((s) => {
+            try {
+              const txt = s.textContent || '';
+              if (txt.includes('oklch(') || txt.includes('oklab(')) {
+                s.textContent = txt
+                  .replace(/oklch\([^)]+\)/gi, '#ffffff')
+                  .replace(/oklab\([^)]+\)/gi, '#ffffff');
+              }
+            } catch {}
+          });
           const elements = clonedDoc.getElementsByTagName('*');
           for (let i = 0; i < elements.length; i++) {
-            const style = window.getComputedStyle(elements[i]);
-            if (style.color && style.color.includes('oklch')) {
-              elements[i].style.color = '#ffffff';
+            const el = elements[i];
+            const getStyle = (node) => {
+              try { return (clonedDoc.defaultView || window).getComputedStyle(node); } catch { return null; }
+            };
+            const style = getStyle(el);
+            if (!style) continue;
+            const props = ['color','backgroundColor','borderColor','outlineColor','textShadow','boxShadow'];
+            props.forEach((prop) => {
+              const val = style.getPropertyValue(prop);
+              if (!val) return;
+              if (val.includes('oklch') || val.includes('oklab')) {
+                el.style.setProperty(prop, prop.toLowerCase().includes('background') ? '#000000' : '#ffffff', 'important');
+              }
+            });
+            const bgImg = style.getPropertyValue('backgroundImage') || '';
+            if (bgImg && (bgImg.includes('oklch') || bgImg.includes('oklab'))) {
+              el.style.setProperty('backgroundImage', 'none', 'important');
+              el.style.setProperty('backgroundColor', '#000000', 'important');
             }
-            if (style.backgroundColor && style.backgroundColor.includes('oklch')) {
-              elements[i].style.backgroundColor = 'transparent';
-            }
-            if (style.borderColor && style.borderColor.includes('oklch')) {
-              elements[i].style.borderColor = 'rgba(255,255,255,0.1)';
+            const bg = style.getPropertyValue('background') || '';
+            if (bg && (bg.includes('oklch') || bg.includes('oklab'))) {
+              el.style.setProperty('background', 'none', 'important');
+              el.style.setProperty('backgroundColor', '#000000', 'important');
             }
           }
         }
       });
 
-      // Restore elements
-      if (actionsSidebar) actionsSidebar.style.display = 'block';
-      if (backButton) backButton.style.display = 'inline-flex';
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG for smaller size
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'px',
-        format: 'a4'
-      });
-      
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = canvas.width;
-      const imgHeight = canvas.height;
-      const ratio = Math.min(pageWidth / imgWidth, pageHeight / imgHeight);
-      
-      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth * ratio, imgHeight * ratio);
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let remaining = imgHeight;
+      let yOffset = 0;
+      while (remaining > 0) {
+        if (yOffset > 0) pdf.addPage();
+        const sliceHeight = Math.min(pageHeight, remaining);
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = canvas.width;
+        pageCanvas.height = Math.round(sliceHeight * (canvas.width / pageWidth));
+        const ctx = pageCanvas.getContext('2d');
+        ctx.drawImage(canvas, 0, yOffset * (canvas.width / pageWidth), canvas.width, pageCanvas.height, 0, 0, canvas.width, pageCanvas.height);
+        const pageImg = pageCanvas.toDataURL('image/png');
+        pdf.addImage(pageImg, 'PNG', 0, 0, imgWidth, (pageCanvas.height * imgWidth) / canvas.width, undefined, 'FAST');
+        yOffset += sliceHeight;
+        remaining -= sliceHeight;
+      }
       pdf.save(`DeepCheck-Analysis-${id.slice(0, 8)}.pdf`);
     } catch (err) {
       console.error('PDF Export failed:', err);
-      alert(`PDF Export failed: ${err.message}`);
+      alert(`PDF Export failed: ${err?.message || 'Unknown error'}`);
     } finally {
+      // Restore hidden elements in all cases
+      try {
+        const actionsSidebar = reportRef.current?.querySelector('.actions-sidebar');
+        const backButton = reportRef.current?.querySelector('.back-button');
+        if (actionsSidebar) actionsSidebar.style.display = '';
+        if (backButton) backButton.style.display = '';
+      } catch {}
       setIsExporting(false);
     }
   };
@@ -117,15 +173,19 @@ const AnalysisDetail = () => {
 
   useEffect(() => {
     const fetchAnalysis = async () => {
+      const token = localStorage.getItem('token');
       try {
-        const response = await fetch(`http://localhost:3000/analysis/${id}`);
+        const response = await fetch(`http://localhost:3000/analysis/${id}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
         if (!response.ok) throw new Error('Analysis not found');
         const data = await response.json();
         setAnalysis(data);
       } catch (err) {
         setError(err.message);
       } finally {
-        setLoading(err => false);
         setLoading(false);
       }
     };
@@ -401,14 +461,6 @@ const AnalysisDetail = () => {
             {/* Actions Sidebar */}
             <div className="actions-sidebar w-full md:w-64 space-y-4">
               <button 
-                onClick={handleExportPDF}
-                disabled={isExporting}
-                className="w-full py-4 bg-white text-black font-black rounded-2xl hover:bg-white/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                {isExporting ? 'Exporting...' : 'Export PDF'}
-              </button>
-              <button 
                 onClick={handleShare}
                 className="w-full py-4 bg-white/10 text-white font-black rounded-2xl hover:bg-white/20 transition-all flex items-center justify-center gap-2"
               >
@@ -425,6 +477,39 @@ const AnalysisDetail = () => {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Clockwise & Anti-clockwise Navigation: Next Actions */}
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+          <motion.div 
+            whileHover={{ scale: 1.02 }}
+            className="p-10 rounded-[3rem] bg-gradient-to-br from-blue-600 to-blue-900 border border-blue-400/20 group cursor-pointer"
+            onClick={() => navigate('/dashboard/console')}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="p-4 rounded-2xl bg-white/10 text-white">
+                <Zap className="w-8 h-8" />
+              </div>
+              <ArrowRight className="w-6 h-6 text-white/40 group-hover:text-white group-hover:translate-x-2 transition-all" />
+            </div>
+            <h3 className="text-3xl font-black mb-2 tracking-tight">Clockwise Flow</h3>
+            <p className="text-white/70 font-medium">Start another forensic analysis with the neural engine.</p>
+          </motion.div>
+
+          <motion.div 
+            whileHover={{ scale: 1.02 }}
+            className="p-10 rounded-[3rem] bg-white/5 border border-white/10 group cursor-pointer"
+            onClick={() => navigate('/dashboard/history')}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="p-4 rounded-2xl bg-white/10 text-white/60">
+                <History className="w-8 h-8" />
+              </div>
+              <ArrowLeft className="w-6 h-6 text-white/40 group-hover:text-white group-hover:-translate-x-2 transition-all" />
+            </div>
+            <h3 className="text-3xl font-black mb-2 tracking-tight">Anti-clockwise Flow</h3>
+            <p className="text-white/40 font-medium">Return to your forensic history and previous reports.</p>
+          </motion.div>
         </div>
       </div>
     </div>

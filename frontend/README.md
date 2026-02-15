@@ -1,16 +1,23 @@
-# React + Vite
+# DEEPCHECK AI - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+DEEPCHECK AI is a cutting-edge deepfake detection console designed to provide objective, AI-driven verification for digital media. This repository contains the frontend implementation of the DEEPCHECK AI dashboard.
 
-Currently, two official plugins are available:
+## Features
+- **Analysis Console**: Forensic investigation of media via URLs or file uploads.
+- **Threat Intelligence**: Real-time monitoring of synthetic media proliferation.
+- **Forensic History**: Secure storage and retrieval of past analysis reports.
+- **Academy**: Educational resources on AI forensics and deep learning.
+- **API Documentation**: Developer tools for integrating DEEPCHECK AI capabilities.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Tech Stack
+- React + Vite
+- Tailwind CSS (Glassmorphism UI)
+- Framer Motion (Animations)
+- Lucide React (Icons)
+- Firebase Auth (Authentication)
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Project Setup
+```bash
+$ npm install
+$ npm run dev
+```

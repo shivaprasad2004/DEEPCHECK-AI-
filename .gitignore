@@ -41,3 +41,29 @@ tmp/
 *.mp3
 *.mp4
 *.mov
+*.mkv
+*.webm
+*.m4a
+
+# Secrets and credentials
+.env.local
+.env.production
+.firebase/
+firebase.json
+backend/firebase-service-account.json
+*.pem
+*.p12
+*.key
+*.crt
+*.der
+
+# Cache and artifacts
+.cache/
+.parcel-cache/
+.turbo/
+.next/
+coverage/
+frontend/.vite/
+frontend/.cache/
+model-service/*.ckpt
+model-service/models/

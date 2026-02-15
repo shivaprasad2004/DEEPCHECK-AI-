@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { motion, useScroll, useTransform, useSpring, useMotionValue } from 'framer-motion';
 import { Shield, ArrowRight, Activity, Zap, Lock, Globe, Eye, Scan, Cpu, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -66,11 +66,8 @@ const ThreeDCard = ({ img, title, subtitle }) => {
 };
 
 const LandingPage = () => {
-  const containerRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"]
-  });
+  // Use global viewport scroll to avoid container position warnings
+  const { scrollYProgress } = useScroll();
 
   const backgroundY = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
 
@@ -105,7 +102,7 @@ const LandingPage = () => {
   ];
 
   return (
-    <div ref={containerRef} className="bg-black text-white relative">
+    <div className="bg-black text-white relative">
       {/* Hero Section */}
       <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-6 pt-32 md:pt-48">
         <motion.div 
@@ -250,6 +247,35 @@ const LandingPage = () => {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Clockwise Navigation: Final CTA */}
+      <section className="py-40 px-6 relative overflow-hidden">
+        <div className="absolute inset-0 bg-blue-500/5 blur-[120px] rounded-full -z-10 translate-y-1/2" />
+        <div className="max-w-5xl mx-auto text-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            className="p-20 rounded-[4rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl relative group"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+            <h2 className="text-5xl md:text-7xl font-bold tracking-tighter mb-10 leading-[0.85]">
+              Ready to verify <br /><span className="text-white/40">the truth?</span>
+            </h2>
+            <p className="text-xl text-white/60 mb-12 max-w-xl mx-auto">
+              Join thousands of investigators using DEEPCHECK AI to restore integrity to digital media.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 relative z-10">
+              <Link to="/signup" className="w-full sm:w-auto px-12 py-6 rounded-2xl bg-white text-black font-black hover:scale-105 transition-all flex items-center justify-center gap-3 shadow-[0_0_50px_rgba(255,255,255,0.1)]">
+                Get Started Now <ArrowRight className="w-6 h-6" />
+              </Link>
+              <Link to="/technology" className="w-full sm:w-auto px-12 py-6 rounded-2xl border border-white/10 hover:bg-white/5 font-bold transition-all">
+                Learn the Science
+              </Link>
+            </div>
+          </motion.div>
         </div>
       </section>
 

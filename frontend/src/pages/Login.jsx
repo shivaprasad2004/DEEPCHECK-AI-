@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { Shield, Github, Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { auth, googleProvider, githubProvider, browserPopupRedirectResolver } from '../config/firebase.config';
+import { signInWithPopup } from 'firebase/auth';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -13,12 +15,49 @@ const Login = () => {
     password: ''
   });
 
+  const handleFirebaseLogin = async (provider) => {
+    setLoading(true);
+    setError('');
+    try {
+      // Explicitly use the resolver to avoid internal Firebase errors in some environments
+      const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+      const idToken = await result.user.getIdToken();
+      console.log('Firebase login success, sending token to backend...');
+      
+      const response = await axios.post('http://localhost:3000/auth/firebase', { idToken });
+      localStorage.setItem('token', response.data.access_token);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+      navigate('/dashboard/overview');
+    } catch (err) {
+      console.error('Firebase Auth Error:', err);
+      let errorMessage = 'Social login failed.';
+      
+      if (err.code === 'auth/operation-not-allowed') {
+        errorMessage = 'This login provider is not enabled in Firebase Console.';
+      } else if (err.code === 'auth/unauthorized-domain') {
+        errorMessage = 'This domain is not authorized in Firebase Console.';
+      } else if (err.code === 'auth/popup-blocked') {
+        errorMessage = 'Login popup was blocked by your browser.';
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        errorMessage = 'Login popup was closed before completion.';
+      } else if (err.response?.data?.message) {
+        errorMessage = err.response.data.message;
+      } else {
+        errorMessage = err.message || errorMessage;
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleGoogleLogin = () => {
-    window.location.href = 'http://localhost:3000/auth/google';
+    handleFirebaseLogin(googleProvider);
   };
 
   const handleGithubLogin = () => {
-    window.location.href = 'http://localhost:3000/auth/github';
+    handleFirebaseLogin(githubProvider);
   };
 
   const handleSubmit = async (e) => {
@@ -30,7 +69,7 @@ const Login = () => {
       const response = await axios.post('http://localhost:3000/auth/login', formData);
       localStorage.setItem('token', response.data.access_token);
       localStorage.setItem('user', JSON.stringify(response.data.user));
-      navigate('/dashboard');
+      navigate('/dashboard/overview');
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password.');
     } finally {

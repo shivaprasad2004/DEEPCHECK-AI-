@@ -26,8 +26,19 @@ model Analysis {
   source      String   // URL or Folder path
   status      String   // "pending", "processing", "completed", "failed"
   result      String?  // Store the model output as JSON string
+  webhookUrl  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   userId      String?
   user        User?    @relation(fields: [userId], references: [id])
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
 }
