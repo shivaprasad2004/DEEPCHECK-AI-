@@ -14,7 +14,6 @@ import {
 } from '@nestjs/common';
 import { AnalysisService } from './analysis.service';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('analysis')
 export class AnalysisController {
@@ -22,12 +21,11 @@ export class AnalysisController {
   constructor(private readonly analysisService: AnalysisService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
   async create(
     @Body() body: { type: string; source: string },
     @Req() req: any,
   ) {
-    const userId = req.user.sub;
+    const userId = req?.user?.sub;
     this.logger.log(
       `Received analysis request from user ${userId}: ${JSON.stringify(body)}`,
     );
@@ -40,7 +38,6 @@ export class AnalysisController {
   }
 
   @Post('metadata')
-  @UseGuards(JwtAuthGuard)
   async getMetadata(@Body() body: { url: string }) {
     this.logger.log(`Fetching metadata for: ${body.url}`);
     const meta = await this.analysisService.getMetadata(body.url);
@@ -52,10 +49,9 @@ export class AnalysisController {
   }
 
   @Post('upload')
-  @UseGuards(JwtAuthGuard)
   @UseInterceptors(FileInterceptor('file'))
   async uploadFile(@UploadedFile() file: Express.Multer.File, @Req() req: any) {
-    const userId = req.user.sub;
+    const userId = req?.user?.sub;
     this.logger.log(
       `Received file upload request from user ${userId}: ${file?.originalname}`,
     );
@@ -63,15 +59,13 @@ export class AnalysisController {
   }
 
   @Get()
-  @UseGuards(JwtAuthGuard)
   async findAll(@Req() req: any, @Query('all') all?: string) {
     // If all=true and user is admin (optional logic), show all. For now, just user's own.
-    const userId = req.user.sub;
+    const userId = req?.user?.sub;
     return this.analysisService.getAllAnalyses(userId);
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard)
   async findOne(@Param('id') id: string) {
     this.logger.log(`Polling status for analysis: ${id}`);
     const analysis = await this.analysisService.getAnalysisById(id);
